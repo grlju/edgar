@@ -1,9 +1,17 @@
 ---
-title: "README"
-output: md_document
+output:
+  github_document:
+    html_preview: false
 ---
 
-# edgar 2.1.0
+<!-- README.md is generated from README.Rmd. Edit README.Rmd, then render it with rmarkdown::render("README.Rmd"). -->
+
+```{r setup, include = FALSE}
+# The examples are not run when the README is rendered: they would download from the SEC.
+knitr::opts_chunk$set(eval = FALSE)
+```
+
+# edgar 2.2.0
 Tool for the U.S. SEC EDGAR Retrieval and Parsing of Corporate Filings
 
 # Overview
@@ -17,6 +25,8 @@ You can install the latest version of the edgar R package from
 [github](https://github.com/grlju/edgar)
 
 ```{r}
+# install.packages("remotes")
+remotes::install_github("grlju/edgar")
 library("edgar")
 ```
 
@@ -32,7 +42,7 @@ useragent = "Your_Name_Contact@domain.com"
 ```
 
 ## Download daily filing information
-The `getDailyMaster` function takes date as an input parameter from a user, and downloads master index for the date from the U.S. SEC EDGAR server https://www.sec.gov/Archives/edgar/daily-index/. It strips headers and converts this daily filing information into dataframe format. Function creates new directory 'Daily Indexes' into working directory to save these downloaded daily master index files in Rda format.
+The `getDailyMaster` function takes date as an input parameter from a user, and downloads master index for the date from the U.S. SEC EDGAR server https://www.sec.gov/Archives/edgar/daily-index/. It strips headers and converts this daily filing information into dataframe format. Function creates new directory `edgar_DailyMaster` into working directory to save these downloaded daily master index files in rds format.
 
 ```{r}
 output <- getDailyMaster('08/09/2016', useragent)
@@ -40,10 +50,10 @@ head(output)
 ```
 
 ## Download quarterly filing information
-The `getMasterIndex` function takes filing year as an input parameter from a user, downloads quarterly master indexes from the US SEC server https://www.sec.gov/Archives/edgar/full-index/. It then strips headers from the master index files, converts them into dataframe, and merges such quarterly dataframes into yearly dataframe, and stores them in Rda format. It has ability to download master indexes for multiple years based on the user input. This function creates a new directory `Master Indexes` into current working directory to save these Rda Master Index. Please note, for all other functions in this package need to locate the same working directory to access these Rda master index files.
+The `getMasterIndex` function takes filing year as an input parameter from a user, downloads quarterly master indexes from the US SEC server https://www.sec.gov/Archives/edgar/full-index/. It then strips headers from the master index files, converts them into dataframe, and merges such quarterly dataframes into yearly dataframe, and stores them in rds format. It has ability to download master indexes for multiple years based on the user input. This function creates a new directory `edgar_MasterIndex` into current working directory to save these rds master index files. Please note, for all other functions in this package need to locate the same working directory to access these rds master index files.
 ```{r}
 getMasterIndex(2006, useragent)
-load("edgar_MasterIndex/2006master.Rda")  # Load the generated yearly filing information
+year.master <- readRDS("edgar_MasterIndex/2006master.rds")  # Load the generated yearly filing information
 head(year.master)
 ```
 ## Search for filing information
@@ -55,7 +65,7 @@ head(info)
 ```
 
 ## Download filings
-The `getFilings` function takes CIKs, form type, filing year, and quarter of the filing as input. It creates new directory `Edgar filings_full text` to store all downloaded filings. All the filings will be stored in the current working directory. Keep the same current working directory for further process.
+The `getFilings` function takes CIKs, form type, filing year, and quarter of the filing as input. It creates new directory `edgar_Filings` to store all downloaded filings. All the filings will be stored in the current working directory. Keep the same current working directory for further process.
 ```{r}
 output <- getFilings(cik.no = c(1000180, 38079), c('10-K','10-Q'), 2006, quarter = c(1, 2, 3), downl.permit = "y", useragent)
 
@@ -63,15 +73,23 @@ output
 ```
 
 ## Get HTML view of filings
-The `getFilingsHTML` function takes CIK(s), form type(s), filing year(s), and quarter of the filing as input. The function imports edgar filings downloaded via getFilings function; otherwise, it downloads the filings which are not already been downloaded. It then reads the downloaded filings, scraps filing text excluding exhibits, and saves the filing contents in `Edgar filings_HTML view` directory in HTML format.
+The `getFilingsHTML` function takes CIK(s), form type(s), filing year(s), and quarter of the filing as input. The function imports edgar filings downloaded via getFilings function; otherwise, it downloads the filings which are not already been downloaded. It then reads the downloaded filings, scraps filing text excluding exhibits, and saves the filing contents in `edgar_FilingsHTML` directory in HTML format.
 ```{r}
 output <- getFilingsHTML(cik.no = c(1000180, 38079), c('10-K','10-Q'), 2006, quarter = c(1, 2, 3), useragent)
 
 head(output)
 ```
 
+## Extract the text of filings
+The `getFilingsText` function takes CIK(s), form type(s) (by default "10-K"), filing year(s), and quarter(s) as input. It downloads the filings which are not already in `edgar_Filings` and extracts the plain text of each filing's main document, without exhibits, HTML markup or SGML tags. The text files are saved in the `edgar_FilingsText` directory with the same layout as the raw filings, and filings whose text already exists are skipped. Extraction runs in parallel through `future.apply`, so set a plan such as `future::plan(future::multisession)` first. `delete.raw = TRUE` deletes each raw filing once its text is extracted. To extract the text of a single downloaded filing, use `extractFilingText`.
+```{r}
+output <- getFilingsText(cik.no = c(1000180, 38079), filing.year = 2006, downl.permit = "y", useragent = useragent)
+
+table(output$text.status)
+```
+
 ## Extract filing header information
-The `getFilingHeader` function takes CIK(s), form type(s), and year(s) as input parameters. The function first imports available downloaded filings in local woking directory `Edgar filings_full text` created by getFilings function; otherwise, it automatically downloads the filings which are not already been downloaded. It then parses all the important header information from filings. The function returns a dataframe with filing and header information.
+The `getFilingHeader` function takes CIK(s), form type(s), and year(s) as input parameters. The function first imports available downloaded filings in local woking directory `edgar_Filings` created by getFilings function; otherwise, it automatically downloads the filings which are not already been downloaded. It then parses all the important header information from filings. The function returns a dataframe with filing and header information.
 ```{r}
 header.df <- getFilingHeader(cik.no = c('1000180', '38079'), form.type = '10-K', filing.year = 2006, useragent) 
 
@@ -79,7 +97,7 @@ header.df
 ```
 
 ## Search filings for input keywords
-The `searchFilings` function takes search keyword vector, CIK(s), form type(s), and year(s) as input parameters. The function first imports available downloaded filings in the local woking directory `Edgar filings_full text` created by `getFilings` function; otherwise, it automatically downloads the filings which are not already been downloaded. It then reads the filings and searches for the input keywords. The function returns a dataframe with filing information and the number of keyword hits. Additionally, it saves the search information with surrounding content of search keywords in HTML format in the new directory `Keyword search results`. These HTML view of search results would help the user to analyze the search strategy and identify false positive hits.
+The `searchFilings` function takes search keyword vector, CIK(s), form type(s), and year(s) as input parameters. The function first imports available downloaded filings in the local woking directory `edgar_Filings` created by `getFilings` function; otherwise, it automatically downloads the filings which are not already been downloaded. It then reads the filings and searches for the input keywords. The function returns a dataframe with filing information and the number of keyword hits. Additionally, it saves the search information with surrounding content of search keywords in HTML format in the new directory `edgar_searchFilings`. These HTML view of search results would help the user to analyze the search strategy and identify false positive hits.
 ```{r}
 word.list = c('derivative','hedging','currency forwards','currency futures')
 output <- searchFilings(cik.no = c('1000180', '38079'), form.type = c("10-K", "10-K405","10KSB", "10KSB40"), filing.year = c(2005, 2006), word.list, useragent) 
@@ -88,7 +106,7 @@ output
 ```
 
 ## Extract business description section from annual statements
-The `getBusinDescr` function takes firm CIK(s) and filing year(s) as input parameters from a user and provides "Item 1" section extracted from annual statements along with filing information. The function imports annual filings (10-K statements) downloaded via `getFilings` function; otherwise, it automates the downloading process if not already been downloaded. It then reads the downloaded statements, cleans HTML tags, and parse the contents. This function automatically creates a new directory with the name `Business descriptions text` in the current working directory and saves scrapped business description sections in this directory. It considers "10-K", "10-K405", "10KSB", and "10KSB40" form types as annual statements.
+The `getBusinDescr` function takes firm CIK(s) and filing year(s) as input parameters from a user and provides "Item 1" section extracted from annual statements along with filing information. The function imports annual filings (10-K statements) downloaded via `getFilings` function; otherwise, it automates the downloading process if not already been downloaded. It then reads the downloaded statements, cleans HTML tags, and parse the contents. This function automatically creates a new directory with the name `edgar_BusinDescr` in the current working directory and saves scrapped business description sections in this directory. It considers "10-K", "10-K405", "10KSB", and "10KSB40" form types as annual statements.
 ```{r}
 output <- getBusinDescr(cik.no = c(1000180, 38079), filing.year = c(2005, 2006), useragent)
 
@@ -96,7 +114,7 @@ output
 ```
 
 ## Extract MD&A section from annual statements
-The `getMgmtDisc` function takes firm CIK(s) and filing year(s) as input parameters from a user and provides "Item 7" section extracted from annual statements along with filing information. The function imports annual filings downloaded via `getFilings` function; otherwise, it downloads the filings which are not already been downloaded. It then reads, cleans, and parse the required section from the filings. It creates a new directory with the name `MD&A section text` in the current working directory to save scrapped "Item 7" sections in text format. It considers "10-K", "10-K405", "10KSB", and "10KSB40" form types as annual statements.
+The `getMgmtDisc` function takes firm CIK(s) and filing year(s) as input parameters from a user and provides "Item 7" section extracted from annual statements along with filing information. The function imports annual filings downloaded via `getFilings` function; otherwise, it downloads the filings which are not already been downloaded. It then reads, cleans, and parse the required section from the filings. It creates a new directory with the name `edgar_MgmtDisc` in the current working directory to save scrapped "Item 7" sections in text format. It considers "10-K", "10-K405", "10KSB", and "10KSB40" form types as annual statements.
 ```{r}
 output <- getMgmtDisc(cik.no = c(1000180, 38079), filing.year = 2005, useragent)
 
@@ -112,7 +130,7 @@ tail(output)
 ```
 
 ## Generate sentiment measures of SEC filings
-The `getSentiment` function takes CIK(s), form type(s), and year(s) as input parameters. The function first imports available downloaded filings in the local working directory `Edgar filings_full text` created by getFilings function; otherwise, it automatically downloads the filings which are not already been downloaded. It then reads, cleans, and computes sentiment measures for these filings. The function returns a dataframe with filing information and sentiment measures.
+The `getSentiment` function takes CIK(s), form type(s), and year(s) as input parameters. The function first imports available downloaded filings in the local working directory `edgar_Filings` created by getFilings function; otherwise, it automatically downloads the filings which are not already been downloaded. It then reads, cleans, and computes sentiment measures for these filings. The function returns a dataframe with filing information and sentiment measures.
 ```{r}
 senti.df <- getSentiment(cik.no = c('1000180', '38079'), form.type = '10-K', filing.year = 2006, useragent) 
 

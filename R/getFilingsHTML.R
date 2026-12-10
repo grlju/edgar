@@ -13,8 +13,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'
-#' @usage getFilingsHTML(cik.no, form.type, filing.year, quarter, useragent)
-#'
 #' @param cik.no vector of CIK number of firms in integer format. Suppress leading
 #' zeroes from CIKs. Keep cik.no = 'ALL' if needs to download for all CIKs.
 #'
@@ -53,7 +51,6 @@ getFilingsHTML <- function(cik.no = "ALL",
                            filing.year,
                            quarter = c(1, 2, 3, 4),
                            useragent = NULL) {
-  options(warn = -1)
   
   ### Check for valid user agent
   if (is.null(useragent)) {
@@ -113,7 +110,7 @@ getFilingsHTML <- function(cik.no = "ALL",
         ".txt"
       )
       # Read filing
-      filing.text <- readLines(dest.filename)
+      filing.text <- readLines(dest.filename, warn = FALSE)
       
       # Extract data from first <TEXT> to </TEXT> or <DOCUMENT> to </DOCUMENT>
       tryCatch({

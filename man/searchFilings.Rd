@@ -4,7 +4,7 @@
 \alias{searchFilings}
 \title{Search EDGAR filings for specific keywords}
 \usage{
-searchFilings(cik.no, form.type, filing.year, word.list, useragent)
+searchFilings(cik.no, form.type, filing.year, word.list, useragent = NULL)
 }
 \arguments{
 \item{cik.no}{vector of CIK number of firms in integer format. Suppress leading
@@ -23,7 +23,7 @@ form.type = 'ALL' if need to download all forms.}
 Function returns dataframe containing filing information and the
 number of word hits based on the input phrases. Additionally, this
 function saves search information with surrounding content of
-search keywords in HTML file in directory "Keyword search results".
+search keywords in HTML file in directory "edgar_searchFilings".
 }
 \description{
 \code{searchFilings} Search EDGAR filings for specific keywords

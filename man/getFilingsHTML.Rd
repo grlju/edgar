@@ -4,7 +4,13 @@
 \alias{getFilingsHTML}
 \title{Get HTML view of EDGAR filings}
 \usage{
-getFilingsHTML(cik.no, form.type, filing.year, quarter, useragent)
+getFilingsHTML(
+  cik.no = "ALL",
+  form.type = "ALL",
+  filing.year,
+  quarter = c(1, 2, 3, 4),
+  useragent = NULL
+)
 }
 \arguments{
 \item{cik.no}{vector of CIK number of firms in integer format. Suppress leading

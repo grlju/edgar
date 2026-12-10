@@ -15,8 +15,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'
-#' @usage getMgmtDisc(cik.no, filing.year, useragent)
-#'
 #' @param cik.no vector of firm CIK numbers in integer format. Suppress leading
 #' zeroes from CIKs.
 #'
@@ -25,7 +23,7 @@
 #' @param useragent Should be in the form of "YourName Contact@domain.com"
 #'
 #' @return Function saves scrapped "Item 7" section from annual filings in
-#' "MD&A section text" directory present in the working directory.
+#' "edgar_MgmtDisc" directory present in the working directory.
 #' The output dataframe contains information on CIK number, company name,
 #' date of filing, and accession number. For a successful extraction of M&A section,
 #' 'extract.status' column returns 1, other return 0 for failed extraction.
@@ -36,7 +34,7 @@
 #' output <- getMgmtDisc(cik.no = c(1000180, 38079), filing.year = 2005, useragent)
 #'
 #' ## saves scrapped "Item 7" section from 10-K filings for CIKs in
-#' ## "MD&A section text" directory present in the working directory.
+#' ## "edgar_MgmtDisc" directory present in the working directory.
 #' ## Also, it provides filing information in the output datframe.
 #'
 #' output <- getMgmtDisc(cik.no = c(1000180, 38079),
@@ -50,7 +48,6 @@ getMgmtDisc <- function(cik.no, filing.year, useragent = NULL) {
   # 10-K, 10-K405, 10-KSB, 10-KT, 10KSB, 10KSB40, and 10KT405 filings in the EDGAR database
   
   ### Check for valid user agent
-  options(warn = -1)
   
   ### Check for valid user agent
   if (is.null(useragent)) {
@@ -144,7 +141,7 @@ getMgmtDisc <- function(cik.no, filing.year, useragent = NULL) {
       }
       
       # Read filing
-      filing.text <- readLines(dest.filename)
+      filing.text <- readLines(dest.filename, warn = FALSE)
       
       # Extract data from first <DOCUMENT> to </DOCUMENT>
       tryCatch({

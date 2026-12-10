@@ -15,8 +15,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you 
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'     
-#' @usage getMasterIndex(filing.year, useragent)
-#'
 #' @param filing.year vector of integer containing filing years.
 #' 
 #' @param useragent Should be in the form of "YourName Contact@domain.com"
@@ -57,88 +55,10 @@ getMasterIndex <- function(filing.year,
                            proxy_pass = NULL
                            ) 
   {
-  options(warn = -1)
-  ### Check for valid user agent
-  if (is.null(useragent)) {
-    stop(
-      "You must provide a valid 'useragent' in the form of 'Your Name Contact@domain.com'.
-       Visit https://www.sec.gov/os/accessing-edgar-data for more information"
-    )
-  }
+  UA <- sec_user_agent(useragent)
+  check_proxy_args(use_proxy, proxy_url, proxy_user, proxy_pass)
   if (!is.numeric(filing.year)) {
     stop("Input year(s) is not numeric.")
-  }
-  
-  UA <- paste0("Mozilla/5.0 (", useragent, ")")
-  
-  # check if use proxy is provided
-  if (use_proxy) {
-    if (is.null(proxy_url) || is.null(proxy_user) || is.null(proxy_pass)) {
-      stop("When 'use_proxy = TRUE', 'proxy_url', 'proxy_user', and 'proxy_pass' must all be provided.")
-    }
-  }
-  
-  # function to download file and return FALSE if download error
-  # Throttle to 10 requests every 1 second (current SEC rate limit is 10 per second)
-  # Retry 20 times on transient errors (429, 500, 503)
-  DownloadSECFile <- function(link, dfile, UA, use_proxy, proxy_url, proxy_user, proxy_pass) {
-    
-    is_transient_custom <- function(resp) {
-      status <- httr2::resp_status(resp)
-      if (status %in% c(429, 500, 503)) {
-        return(TRUE)
-      }
-      # Read a few lines of the content if status is 200
-      if (status == 200) {
-        content <- tryCatch(
-          httr2::resp_body_string(resp),
-          error = function(e) ""
-        )
-        return(grepl("Undeclared Automated Tool|Request Rate Threshold", content, ignore.case = TRUE))
-      }
-      return(FALSE)
-    }
-    
-    req <- httr2::request(link) |>
-      httr2::req_headers(`User-Agent` = UA, Connection = "keep-alive") |>
-      httr2::req_timeout(seconds = 30) |> 
-      httr2::req_throttle(capacity = 10, fill_time_s = 1) |>
-      httr2::req_retry(
-        max_tries = 20,
-        retry_on_failure = TRUE,
-        is_transient = is_transient_custom,
-        backoff = function(attempt) min(60, 2 ^ attempt), 
-        failure_threshold = 10
-      )
-    
-    # Apply proxy if requested
-    if (use_proxy) {
-      req <- req |>
-        httr2::req_proxy(url = proxy_url, username = proxy_user, password = proxy_pass)
-    }
-    
-    # Perform download
-    result <- tryCatch({
-      httr2::req_perform(req, path = dfile)
-      TRUE
-    }, error = function(e) {
-      FALSE
-    })
-    
-    if (!result || !file.exists(dfile) || file.info(dfile)$size == 0) {
-      return(FALSE)
-    }
-    
-    first_lines <- tryCatch({
-      readLines(dfile, n = 10, warn = FALSE)
-    }, error = function(e) character(0))
-    
-    if (any(grepl("Your Request Originates from an Undeclared Automated Tool|Request Rate Threshold Exceeded", first_lines))) {
-      file.remove(dfile)
-      return(FALSE)
-    }
-    
-    return(TRUE)
   }
   
     dir.create("edgar_MasterIndex", showWarnings = FALSE)
@@ -181,14 +101,14 @@ getMasterIndex <- function(filing.year,
           }
           
           ### Download the file
-          res <- DownloadSECFile(link, dfile, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
+          res <- download_sec_file(link, dfile, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
           
           if (res) {
             # Unzip gz file
             R.utils::gunzip(dfile, destname = file, temporary = FALSE, skip = FALSE, overwrite = TRUE, remove = FALSE)
             
             # Removing ''' so that scan with '|' does not fail due to occurrence of ''' in company name
-            raw.data <- readLines(file)
+            raw.data <- readLines(file, warn = FALSE)
             raw.data <- iconv(raw.data, "latin1", "ASCII", sub = "")
             raw.data <- gsub("'", "", raw.data)
             

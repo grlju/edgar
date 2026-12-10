@@ -4,7 +4,18 @@
 \alias{getFilings}
 \title{Retrieves EDGAR filings from SEC server}
 \usage{
-getFilings(cik.no, form.type, filing.year, quarter, downl.permit, useragent)
+getFilings(
+  cik.no = "ALL",
+  form.type = "ALL",
+  filing.year,
+  quarter = c(1, 2, 3, 4),
+  downl.permit = "n",
+  useragent = NULL,
+  use_proxy = FALSE,
+  proxy_url = NULL,
+  proxy_user = NULL,
+  proxy_pass = NULL
+)
 }
 \arguments{
 \item{cik.no}{vector of CIK number of firms in integer format. Suppress leading
@@ -44,7 +55,7 @@ filing year and quarter of the filing.
 }
 \details{
 getFilings function takes CIKs, form type, filing year, and quarter of the
-filing as input. It creates new directory "Edgar filings_full text" to
+filing as input. It creates new directory "edgar_Filings" to
 store all downloaded filings. All the filings will be stored in the
 current working directory. Keep the same current working directory for
 further process. According to SEC EDGAR's guidelines a user also needs to

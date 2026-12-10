@@ -7,11 +7,9 @@
 #' www.sec.gov/Archives/edgar/daily-index/. It strips headers
 #' and converts this daily filing information into dataframe format.
 #' Function creates new directory 'edgar_DailyMaster' into working directory
-#' to save these downloaded daily master index files in Rda format.
+#' to save these downloaded daily master index files in rds format.
 #' User must follow the US SEC's fair access policy, i.e. download only what you
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
-#'
-#' @usage getDailyMaster(input.date, useragent)
 #'
 #' @param input.date in character format 'mm/dd/YYYY'.
 #'
@@ -58,80 +56,9 @@ getDailyMaster <- function(input.date,
   month <- format(input.date, "%m")
   day <- format(input.date, "%d")
   
-  options(warn = -1)  # remove warnings
   
-  ### Check for valid user agent
-  if (is.null(useragent)) {
-    stop(
-      "You must provide a valid 'useragent' in the form of 'Your Name Contact@domain.com'.
-       Visit https://www.sec.gov/os/accessing-edgar-data for more information"
-    )
-  }
-  
-  UA <- paste0("Mozilla/5.0 (", useragent, ")")
-  
-  # function to download file and return FALSE if download error
-  # Throttle to 10 requests every 1 second (current SEC rate limit is 10 per second)
-  # Retry 20 times on transient errors (429, 500, 503)
-  DownloadSECFile <- function(link, dfile, UA, use_proxy, proxy_url, proxy_user, proxy_pass) {
-    
-    is_transient_custom <- function(resp) {
-      status <- httr2::resp_status(resp)
-      if (status %in% c(429, 500, 503)) {
-        return(TRUE)
-      }
-      # Read a few lines of the content if status is 200
-      if (status == 200) {
-        content <- tryCatch(
-          httr2::resp_body_string(resp),
-          error = function(e) ""
-        )
-        return(grepl("Undeclared Automated Tool|Request Rate Threshold", content, ignore.case = TRUE))
-      }
-      return(FALSE)
-    }
-    
-    req <- httr2::request(link) |>
-      httr2::req_headers(`User-Agent` = UA, Connection = "keep-alive") |>
-      httr2::req_timeout(seconds = 30) |> 
-      httr2::req_throttle(capacity = 10, fill_time_s = 1) |>
-      httr2::req_retry(
-        max_tries = 20,
-        retry_on_failure = TRUE,
-        is_transient = is_transient_custom,
-        backoff = function(attempt) min(60, 2 ^ attempt), 
-        failure_threshold = 10
-      )
-    
-    # Apply proxy if requested
-    if (use_proxy) {
-      req <- req |>
-        httr2::req_proxy(url = proxy_url, username = proxy_user, password = proxy_pass)
-    }
-    
-    # Perform download
-    result <- tryCatch({
-      httr2::req_perform(req, path = dfile)
-      TRUE
-    }, error = function(e) {
-      FALSE
-    })
-    
-    if (!result || !file.exists(dfile) || file.info(dfile)$size == 0) {
-      return(FALSE)
-    }
-    
-    first_lines <- tryCatch({
-      readLines(dfile, n = 10, warn = FALSE)
-    }, error = function(e) character(0))
-    
-    if (any(grepl("Your Request Originates from an Undeclared Automated Tool|Request Rate Threshold Exceeded", first_lines))) {
-      file.remove(dfile)
-      return(FALSE)
-    }
-    
-    return(TRUE)
-  }
+  UA <- sec_user_agent(useragent)
+  check_proxy_args(use_proxy, proxy_url, proxy_user, proxy_pass)
   
   # function for downloading daily Index
   GetDailyInfo <- function(day, month, year) {
@@ -178,23 +105,23 @@ getDailyMaster <- function(input.date,
     )
     
     if (year < 1999) {
-      res <- DownloadSECFile(link3, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
+      res <- download_sec_file(link3, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
     }
     
     if (year > 1998 && year < 2012) {
-      res <- DownloadSECFile(link4, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
+      res <- download_sec_file(link4, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
     }
     
     if (year > 2011) {
-      res <- DownloadSECFile(link1, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
+      res <- download_sec_file(link1, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
       if (!isTRUE(res)) {
-        res <- DownloadSECFile(link2, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
+        res <- download_sec_file(link2, filename, UA, use_proxy, proxy_url, proxy_user, proxy_pass)
       }
     }
     
     if (res) {
       # Removing ''' so that scan with '|' not fail due to occurrence of ''' in company name
-      temp.data <- gsub("'", "", readLines(filename))
+      temp.data <- gsub("'", "", readLines(filename, warn = FALSE))
       temp.data <- iconv(temp.data, "latin1", "ASCII", sub = "")
       
       # writting back to storage
@@ -221,7 +148,7 @@ getDailyMaster <- function(input.date,
         edgar.link = scrapped.data[[5]]
       )
       
-      ## Save daily master index in Rda format
+      ## Save daily master index in rds format
       file.remove(filename)
       saveRDS(final.data, file = paste0(filename, ".rds"))
       

@@ -12,8 +12,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'
-#' @usage getFilingInfo(firm.identifier, filing.year, quarter, form.type, useragent)
-#'
 #' @param firm.identifier CIK of a firm in integer format or full/partial
 #' name of a firm in character format. Suppress leading zeroes from CIKs.
 #'
@@ -48,74 +46,42 @@ getFilingInfo <- function(firm.identifier,
                           quarter = c(1, 2, 3, 4),
                           form.type = "ALL",
                           useragent = NULL) {
-  options(warn = -1)
   
-  ### Check for valid user agent
-  if (is.null(useragent)) {
-    stop(
-      "You must provide a valid 'useragent' in the form of 'Your Name Contact@domain.com'.
-       Visit https://www.sec.gov/os/accessing-edgar-data for more information"
-    )
-  }
+  sec_user_agent(useragent)  # stops if useragent is missing
   if (!is.numeric(filing.year)) {
     stop("Input year(s) is not numeric.")
   }
   
-  # Create empty master index file and then updated it yearwise
+  # Read each year's master index (downloaded by getMasterIndex if missing)
   index.df <- data.frame()
-  
-  # Iterate thorugh each years
+  is.cik <- is.numeric(firm.identifier) ||
+    !is.na(suppressWarnings(as.numeric(firm.identifier)))
+
   for (year in filing.year) {
-    yr.master <- paste0(year, "master.Rda")  ## Create specific year .Rda filename.
-    
-    filepath <- paste0("edgar_MasterIndex/", yr.master)
-    
+    filepath <- file.path("edgar_MasterIndex", paste0(year, "master.rds"))
+
     if (!file.exists(filepath)) {
-      getMasterIndex(year, useragent)  # download master index
+      getMasterIndex(year, useragent)
     }
-    
-    load(filepath)  # Import master Index
-    
-    if ((length(form.type) == 1) && (form.type == "ALL")) {
-      form.type <- unique(year.master$form.type)
-    }
-    
-    
-    # Check if user input CIK or firm name as a firm.identifier
-    if (is.numeric(firm.identifier) |
-        !is.na(as.numeric(firm.identifier))) {
-      # firm.identifier is CIK and extract specific firm information
-      year.master <- year.master[which(
-        year.master$cik == firm.identifier
-        &
-          year.master$form.type %in% form.type
-        &
-          year.master$quarter %in% quarter
-      ), ]
-      
+
+    year.master <- readRDS(filepath)
+
+    types <- if (length(form.type) == 1 && form.type == "ALL") unique(year.master$form.type) else form.type
+
+    if (is.cik) {
+      keep <- year.master$cik == firm.identifier
     } else {
-      # firm.identifier is firm name and extract specific firm information
-      year.master <- year.master[grep(firm.identifier,
-                                      year.master$company.name,
-                                      ignore.case = TRUE), ]
-      
-      if (nrow(year.master) > 0) {
-        year.master <- year.master[which(year.master$form.type %in% form.type &
-                                           year.master$quarter %in% quarter), ]
-      }
-      
+      keep <- grepl(firm.identifier, year.master$company.name, ignore.case = TRUE)
     }
-    
-    
+    year.master <- year.master[keep & year.master$form.type %in% types &
+                                 year.master$quarter %in% quarter, ]
+
     if (nrow(year.master) > 0) {
       year.master$filing.year <- year
-      
-      # Update main master index file
       index.df <- rbind(index.df, year.master)
     }
-    
   }
-  
+
   cat("Searching master indexes for filing information\n")
   
   if (nrow(index.df) == 0) {
