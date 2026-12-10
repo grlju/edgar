@@ -11,8 +11,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'
-#' @usage getSentiment(cik.no, form.type, filing.year, useragent)
-#'
 #' @param cik.no vector of CIK number of firms in integer format. Suppress leading
 #' zeroes from CIKs. Keep cik.no = 'ALL' if needs to download for all CIKs.
 #'
@@ -103,7 +101,6 @@ getSentiment <- function(cik.no,
                          form.type,
                          filing.year,
                          useragent = NULL) {
-  options(warn = -1)
   
   ### Check for valid user agent
   if (is.null(useragent)) {
@@ -135,7 +132,7 @@ getSentiment <- function(cik.no,
   
   # load Loughran & McDonald Master Dictionary and import word lists
   LoadLMDictionary <- function() {
-    data("LMMasterDictionary")
+    LMMasterDictionary <- edgar::LMMasterDictionary
     
     uncertainty <- ifelse(LMMasterDictionary$uncertainty != 0,
                           LMMasterDictionary$word,
@@ -230,7 +227,7 @@ getSentiment <- function(cik.no,
       )
       
       # Read filing
-      filing.text <- readLines(dest.filename)
+      filing.text <- readLines(dest.filename, warn = FALSE)
       
       file.size <- round(file.info(dest.filename)$size / 1024, 0)  ## file size in kilobyte (KB)
       

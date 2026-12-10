@@ -4,7 +4,14 @@
 \alias{getDailyMaster}
 \title{Retrieves daily master index}
 \usage{
-getDailyMaster(input.date, useragent)
+getDailyMaster(
+  input.date,
+  useragent = NULL,
+  use_proxy = FALSE,
+  proxy_url = NULL,
+  proxy_user = NULL,
+  proxy_pass = NULL
+)
 }
 \arguments{
 \item{input.date}{in character format 'mm/dd/YYYY'.}
@@ -31,7 +38,7 @@ and downloads master index for the date from the U.S. SEC EDGAR server
 www.sec.gov/Archives/edgar/daily-index/. It strips headers
 and converts this daily filing information into dataframe format.
 Function creates new directory 'edgar_DailyMaster' into working directory
-to save these downloaded daily master index files in Rda format.
+to save these downloaded daily master index files in rds format.
 User must follow the US SEC's fair access policy, i.e. download only what you
 need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 }

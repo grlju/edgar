@@ -4,7 +4,13 @@
 \alias{getFilingInfo}
 \title{Retrieves filing information of a firm}
 \usage{
-getFilingInfo(firm.identifier, filing.year, quarter, form.type, useragent)
+getFilingInfo(
+  firm.identifier,
+  filing.year,
+  quarter = c(1, 2, 3, 4),
+  form.type = "ALL",
+  useragent = NULL
+)
 }
 \arguments{
 \item{firm.identifier}{CIK of a firm in integer format or full/partial

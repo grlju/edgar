@@ -1,0 +1,39 @@
+<SEC-DOCUMENT>0000000001-21-000001.txt : 20210301
+<SEC-HEADER>0000000001-21-000001.hdr.sgml : 20210301
+ACCESSION NUMBER:		0000000001-21-000001
+CONFORMED SUBMISSION TYPE:	10-K
+PUBLIC DOCUMENT COUNT:		2
+FILER:
+	COMPANY DATA:
+		COMPANY CONFORMED NAME:			TEST CORP
+		CENTRAL INDEX KEY:			0000000001
+</SEC-HEADER>
+<DOCUMENT>
+<TYPE>10-K
+<SEQUENCE>1
+<FILENAME>test-20201231.htm
+<DESCRIPTION>10-K
+<TEXT>
+<html>
+<head><title>test-20201231</title>
+<script>var x = "script text";</script>
+<style>p { color: red; }</style>
+</head>
+<body>
+<div style="display:none"><ix:header><ix:hidden>us-gaap/2022#OtherAssets FY false</ix:hidden></ix:header></div>
+<p>Item 1. Business</p>
+<p>We make   circular   products.</p>
+<p>Caf&eacute; &amp; more</p>
+</body>
+</html>
+</TEXT>
+</DOCUMENT>
+<DOCUMENT>
+<TYPE>EX-21
+<SEQUENCE>2
+<FILENAME>ex21.htm
+<TEXT>
+<html><body><p>Subsidiaries of the registrant</p></body></html>
+</TEXT>
+</DOCUMENT>
+</SEC-DOCUMENT>

@@ -16,8 +16,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'
-#' @usage searchFilings(cik.no, form.type, filing.year, word.list, useragent)
-#'
 #' @param cik.no vector of CIK number of firms in integer format. Suppress leading
 #' zeroes from CIKs. Keep cik.no = 'ALL' if needs to download for all CIK's.
 #'
@@ -33,7 +31,7 @@
 #' @return Function returns dataframe containing filing information and the
 #' number of word hits based on the input phrases. Additionally, this
 #' function saves search information with surrounding content of
-#' search keywords in HTML file in directory "Keyword search results".
+#' search keywords in HTML file in directory "edgar_searchFilings".
 #' @examples
 #' \dontrun{
 #'
@@ -52,7 +50,6 @@ searchFilings <- function(cik.no,
                           filing.year,
                           word.list,
                           useragent = NULL) {
-  options(warn = -1)
   
   ### Check for valid user agent
   if (is.null(useragent)) {
@@ -149,7 +146,7 @@ searchFilings <- function(cik.no,
       )
       
       # Read filing
-      filing.text <- readLines(dest.filename)
+      filing.text <- readLines(dest.filename, warn = FALSE)
       
       # Extract data from first <DOCUMENT> to </DOCUMENT>
       tryCatch({

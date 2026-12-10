@@ -4,7 +4,14 @@
 \alias{getMasterIndex}
 \title{Retrieves quarterly master index}
 \usage{
-getMasterIndex(filing.year, useragent)
+getMasterIndex(
+  filing.year,
+  useragent = NULL,
+  use_proxy = FALSE,
+  proxy_url = NULL,
+  proxy_user = NULL,
+  proxy_pass = NULL
+)
 }
 \arguments{
 \item{filing.year}{vector of integer containing filing years.}

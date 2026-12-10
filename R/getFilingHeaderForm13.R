@@ -4,7 +4,7 @@
 #'
 #' getFilingHeaderForm13 function takes CIK(s), form types (SC 13G or SC 13D), 
 #' and year(s) as input parameters. The function first imports available 
-#' downloaded filings in local working directory Edgar filings_full text created by 
+#' downloaded filings in local working directory edgar_Filings created by 
 #' \link[edgar:getFilings]{getFilings} function; otherwise, it automatically downloads the 
 #' filings which are not already been downloaded. It then parses all the important 
 #' header information from filings. The function returns a data.frame with filing and 
@@ -15,9 +15,6 @@
 #' can be controlled with the \link[progressr]{progressr} package. See in particular 
 #' \link[progressr:handlers]{handlers}
 #' 
-#'
-#' @usage getFilingHeaderForm13(cik.no, form.type = c("SC 13G", "SC 13D"), 
-#' filing.year, useragent, ...)
 #'
 #' @param cik.no vector of CIK(s) in integer format. Suppress leading
 #' zeroes from CIKs. cik.no = 'ALL' conisders all the CIKs.
@@ -74,7 +71,6 @@ getFilingHeaderForm13 <-
            useragent = "",
            ...) {
     ### Check for valid user agent
-    options(warn = -1)
     
     ### Check for valid user agent
     if (is.null(useragent)) {
@@ -135,7 +131,7 @@ getFilingHeaderForm13 <-
         )
       
       # Read filing
-      filing.text <- readLines(dest.filename)
+      filing.text <- readLines(dest.filename, warn = FALSE)
       
       # use for debugging individual files
       #p(message = print(dest.filename))

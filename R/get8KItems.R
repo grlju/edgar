@@ -15,8 +15,6 @@
 #' can be controlled with the \link[progressr]{progressr} package. See in particular
 #' \link[progressr:handlers]{handlers}
 #'
-#' @usage get8KItems(cik.no, filing.year, useragent)
-#'
 #' @param cik.no vector of CIK(s) in integer format. Suppress leading
 #' zeroes from CIKs.
 #'
@@ -47,7 +45,6 @@
 #' @importFrom future.apply future_lapply
 
 get8KItems <- function(cik.no, filing.year, useragent = NULL) {
-  options(warn = -1)
   
   ### Check for valid user agent
   if (is.null(useragent)) {
@@ -99,7 +96,7 @@ get8KItems <- function(cik.no, filing.year, useragent = NULL) {
         ".txt"
       )
       
-      filing.text <- readLines(dest.filename)
+      filing.text <- readLines(dest.filename, warn = FALSE)
       
       # Capture ITEM INFORMATION
       event.info <- filing.text[grep("^ITEM INFORMATION:", filing.text, ignore.case = TRUE)]

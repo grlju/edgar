@@ -4,7 +4,7 @@
 \alias{getSentiment}
 \title{Provides sentiment measures of EDGAR filings}
 \usage{
-getSentiment(cik.no, form.type, filing.year, useragent)
+getSentiment(cik.no, form.type, filing.year, useragent = NULL)
 }
 \arguments{
 \item{cik.no}{vector of CIK number of firms in integer format. Suppress leading

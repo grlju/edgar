@@ -15,8 +15,6 @@
 #' User must follow the US SEC's fair access policy, i.e. download only what you 
 #' need and limit your request rates, see www.sec.gov/os/accessing-edgar-data.
 #'   
-#' @usage getBusinDescr(cik.no, filing.year, useragent)
-#' 
 #' @param cik.no vector of firm CIK(s) in integer format. Suppress leading 
 #' zeroes from a CIK number. cik.no = 'ALL' conisders all the CIKs.
 #' 
@@ -25,7 +23,7 @@
 #' @param useragent Should be in the form of "Your Name Contact@domain.com"
 #' 
 #' @return Function saves scrapped business description section from annual 
-#' filings in "Business descriptions text" directory created in the current 
+#' filings in "edgar_BusinDescr" directory created in the current 
 #' working directory. The output dataframe contains filing information and 
 #' parsing status. For a successful extraction of this section, 
 #' 'extract.status' column returns 1, other return 0 for failed extraction. 
@@ -35,7 +33,7 @@
 #' 
 #' output <- getBusinDescr(cik.no = c(1000180, 38079), filing.year = 2005, useragent)
 #' ## saves scrapped "Item 1" section from 10-K filings for CIKs in 
-#' ## "Business descriptions text" directory present 
+#' ## "edgar_BusinDescr" directory present 
 #' ## in the working directory. Also, it provides filing information in 
 #' ## the output datframe.
 #' 
@@ -50,7 +48,6 @@ getBusinDescr <- function(cik.no, filing.year, useragent= NULL) {
   f.type <- c("10-K", "10-K405","10KSB", "10-KSB", "10KSB40")
   
   ### Check for valid user agent
-  options(warn = -1)
   
   ### Check for valid user agent
   if (is.null(useragent)) {
@@ -120,7 +117,7 @@ getBusinDescr <- function(cik.no, filing.year, useragent= NULL) {
     }
 		
     # Read filing
-    filing.text <- readLines(dest.filename)
+    filing.text <- readLines(dest.filename, warn = FALSE)
     
     # Extract data from first <DOCUMENT> to </DOCUMENT>
     tryCatch({

@@ -4,11 +4,17 @@
 \alias{getFilingHeader}
 \title{Scrape EDGAR filing header information}
 \usage{
-getFilingHeader(cik.no, form.type, filing.year, useragent,
-marker = c("state or other jur", "state of inco", "incorporated under",
-"state or jurisdiction", "state or other", "incorporated in",
-"\\\\(state of", "organized under the laws of", "incorporation",
-"jurisdiction"), nmax = 500, ...)
+getFilingHeader(
+  cik.no,
+  form.type,
+  filing.year,
+  useragent = "",
+  marker = c("state or other jur", "state of inco", "incorporated under",
+    "state or jurisdiction", "state or other", "incorporated in", "\\\\(state of",
+    "organized under the laws of", "incorporation", "jurisdiction"),
+  nmax = 500,
+  ...
+)
 }
 \arguments{
 \item{cik.no}{vector of CIK(s) in integer format. Suppress leading
@@ -48,7 +54,7 @@ all the filers in multiple rows.
 \details{
 getFilingHeader function takes CIK(s), form type(s), and year(s) as input parameters.
 The function first imports available downloaded filings in local woking directory
-'Edgar filings_full text' created by \link[edgar:getFilings]{getFilings} function;
+'edgar_Filings' created by \link[edgar:getFilings]{getFilings} function;
 otherwise, it automatically downloads the filings which are not already been
 downloaded. It then parses all the important header information from filings.
 The function returns a dataframe with filing and header information. According

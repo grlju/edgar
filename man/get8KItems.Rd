@@ -4,7 +4,7 @@
 \alias{get8KItems}
 \title{Retrieves Form 8-K event information}
 \usage{
-get8KItems(cik.no, filing.year, useragent)
+get8KItems(cik.no, filing.year, useragent = NULL)
 }
 \arguments{
 \item{cik.no}{vector of CIK(s) in integer format. Suppress leading
