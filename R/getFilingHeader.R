@@ -45,6 +45,13 @@
 #' filing contains multiple filers then output will contain header information on
 #' all the filers in multiple rows.
 #'
+#' States are EDGAR state and country codes (see \link{EdgarStateCodes}): US
+#' states as their usual abbreviation (e.g. "DE"), Canadian provinces and other
+#' countries as EDGAR codes (e.g. "A6" for Ontario, "D0" for Bermuda). Values that
+#' are not valid codes are set to NA. The columns state.of.incorp.country,
+#' business.state.country and mail.state.country give the country of each code
+#' (e.g. "UNITED STATES", "CANADA", "BERMUDA").
+#'
 #'
 #' @examples
 #' \dontrun{
@@ -231,20 +238,12 @@ getFilingHeader <-
         
       }
       
-      # check if all extracted states are valid state abbreviations
-      states <- data.frame(state_abb = c(state.abb, "DC", "DC", "PR"),
-                           state_name = tolower(
-                             c(
-                               state.name,
-                               "District of Columbia",
-                               "Washington D",
-                               "Puerto Rico"
-                             )
-                           ))
-      
-      combined.df[!combined.df$state.of.incorp %in% tolower(states$state_abb), "state.of.incorp"] <-
-        NA_character_
-      
+      # keep valid EDGAR state and country codes (US states, Canadian provinces and
+      # other countries, see EdgarStateCodes); anything else becomes NA
+      combined.df$state.of.incorp <- valid_state_code(combined.df$state.of.incorp)
+      combined.df$business.state <- valid_state_code(combined.df$business.state)
+      combined.df$mail.state <- valid_state_code(combined.df$mail.state)
+
       # if state of incorporation is NA try to extract form metadata
       if (any(is.na(combined.df$state.of.incorp))) {
         if (any(grepl("<XBRL>", filing.text))) {
@@ -277,13 +276,8 @@ getFilingHeader <-
                 XML::xmlValue
               )
             
-            # convert to state abbreviations if not yet in abbreviation
-            if ((!is.null(state.of.incorp) && any(!is.na(state.of.incorp))) && (length(state.of.incorp) != 0 && any(nchar(state.of.incorp) > 2))) {
-              for (st in which(nchar(state.of.incorp) > 2)) {
-                state.abb.match <- states$state_abb[match(tolower(state.of.incorp)[st], tolower(states$state_name))]
-                state.of.incorp[st] <- state.abb.match
-              }
-            }
+            # EDGAR codes (e.g. "DE", "E9") or names (e.g. "Delaware", "Cayman Islands")
+            state.of.incorp <- state_code_from_value(unlist(state.of.incorp))
   
             if (length(state.of.incorp) == length(combined.df$state.of.incorp) & all(is.na(combined.df$state.of.incorp)) & all(!is.na(state.of.incorp))) {
               combined.df$state.of.incorp <- state.of.incorp
@@ -301,9 +295,6 @@ getFilingHeader <-
           }
         }
       }
-      
-      combined.df[!tolower(combined.df$state.of.incorp) %in% tolower(states$state_abb), "state.of.incorp"] <-
-        NA_character_
       
       if (any(is.na(combined.df$state.of.incorp))) {
         if (any(grepl("<XBRL>", filing.text))) {
@@ -345,10 +336,6 @@ getFilingHeader <-
         }
       }
       
-      # make sure business state are also valid states
-      combined.df[!tolower(combined.df$business.state) %in% tolower(states$state_abb), "business.state"] <-
-        NA_character_
-      
       if (i %% 10 == 0) {p()}
       return(combined.df)
       
@@ -371,6 +358,15 @@ getFilingHeader <-
       "mail.state"
     )
     main.output[vars] <- lapply(main.output[vars], toupper)
+
+    ## Country of each state code, placed after the state column
+    for (v in c("state.of.incorp", "business.state", "mail.state")) {
+      new <- paste0(v, ".country")
+      main.output[[new]] <- state_country(main.output[[v]])
+      others <- setdiff(names(main.output), new)
+      pos <- match(v, others)
+      main.output <- main.output[c(others[seq_len(pos)], new, others[-seq_len(pos)])]
+    }
     
     ## Clean SIC CODE
     main.output$sic <- gsub("\\", "", main.output$sic, fixed = TRUE)
@@ -513,11 +509,6 @@ FilingHeaderSubFunc <-
                                                        "(business address).*?$")[[1]]
     }
     
-    if (!is.na(business.addr) & nchar(business.addr) < 25) {
-      qdapRegex::rm_between(text, "business address",
-                            "mail address:\\t", extract = TRUE)[[1]]
-    }
-    
     ## Street 1
     business.street1 <- qdapRegex::rm_between(business.addr,
                                               "street 1:", "**00**", extract = TRUE)[[1]]
@@ -571,7 +562,7 @@ FilingHeaderSubFunc <-
     
     ######## MAIL ADDRESS: #########
     mail.addr <- stringi::stri_extract_all_regex(text,
-                                                 "(mail address:\\t).*?$")[[1]]
+                                                 "(mail address:).*?$")[[1]]
     
     mail.addr <- paste0(mail.addr, "**00**")
     
@@ -680,92 +671,96 @@ FilingHeaderSubFunc <-
     return(out)
   }
 
-#' Extract State abbreviation from free text
+#' Extract the state of incorporation from free text
 #'
-#' This function reads and parses state abbreviation from SEC Edgar
-#' filings
-#'
+#' This function finds the state, province or country of incorporation in the
+#' text of SEC EDGAR filings and returns its EDGAR code (see
+#' \link{EdgarStateCodes}). First it looks for the name of a US state, Canadian
+#' province or country closest to one of the markers (at most 100 characters
+#' away), such as "(State or other jurisdiction of incorporation)" on the cover
+#' page. Markers inside parentheses (cover-page labels) take precedence over
+#' others such as "incorporated in". If there is none, it takes the first phrase such as "a Delaware
+#' corporation" or "a Cayman Islands company" in the text. Names that are both a
+#' US state and a country (Georgia) are read as the US state.
 #'
 #' @param state_text text in which a marker for state (e.g. 'state of incorporation')
 #' @param marker is the state marker to detect
-#' @return state abbreviation
+#' @return EDGAR state or country code (e.g. "DE", "A6", "E9"), or NA
 #' @export
 #' @importFrom stringr str_squish str_locate_all str_extract_all str_locate
 
 extractState <- function(state_text, marker) {
-  # creating dataset of states and abbreviations to extract
-  
-  states <- data.frame(state_abb = c(state.abb, "DC", "DC", "PR"),
-                       state_name = tolower(
-                         c(
-                           state.name,
-                           "District of Columbia",
-                           "Washington D",
-                           "Puerto Rico"
-                         )
-                       ))
-  
-  state_extract <- tolower(paste(states$state_name, collapse = "|"))
-  
-  state_text <-
-    str_squish(paste(tolower(state_text), collapse = " "))
-  
+  state_text <- paste(tolower(state_text), collapse = " ")
+  # HTML tags and entities between the name and its label only add distance
+  state_text <- gsub("<[^>]*>|&nbsp;|&#160;|&#[0-9]+;|&[a-z]+;", " ", state_text)
+  state_text <- str_squish(state_text)
+  # the SEC's address on every cover page ("Washington, D.C. 20549") is not a state
+  state_text <- gsub("washington,? d\\.? ?c\\.?,? 20549", " ", state_text)
+  # lines of dashes or underscores on cover pages only add distance
+  state_text <- str_squish(gsub("[-_=]{3,}", " ", state_text))
   marker <- tolower(marker)
-  
-  corporation <- paste("a", tolower(state.name), "corporation")
-  corporation <- unname(sapply(corporation, function(str) {
-    words <- strsplit(str, " ")[[1]]
-    if (length(words) > 1 && startsWith(words[2], "a"))
-      words[1] <- sub("\\ba\\b", "an", words[1])
-    paste(words, collapse = " ")
-  }))
-  
-  marker <- c(marker, corporation)
-  
-  # finding state marker location
-  
-  marker_locations <-
-    sapply(marker, function(m)
-      mean(unlist(str_locate(state_text, m))))
-  state <- NULL
-  
-  if (any(!is.na(marker_locations))) {
-    # extracting state closest to marker
-    closest_distance <- Inf
-    closest_state_index <- NA
-    
-    # loop over markers and extract the closest distance
-    for (i in 1:length(marker_locations)) {
-      marker_distance <-
-        abs(rowMeans(str_locate_all(state_text, state_extract)[[1]]) - marker_locations[i])
-      min_distance <- min(marker_distance, na.rm = TRUE)
-      
-      # only consider distances that are smaller than already defined distances
-      # and that are closer than 100 characters from the marker
-      if (!is.na(min_distance) &&
-          min_distance < closest_distance && min_distance <= 100) {
-        closest_distance <- min_distance
-        closest_state_index <- which.min(marker_distance)
+
+  nm <- state_names()
+  # "united states" appears next to the markers on every cover page ("United States
+  # Securities and Exchange Commission"); a few country names are common words
+  nm <- nm[nm$code != "X1" & !nm$name %in% c("chad", "jordan", "turkey"), ]
+  esc <- function(x) gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
+  # longest names first, so that "new jersey" is not read as "jersey"
+  nm <- nm[order(-nchar(nm$name)), ]
+  names_re <- paste0("(", paste(esc(nm$name), collapse = "|"), ")")
+  code_of <- function(found) nm$code[match(found, nm$name)]
+
+  # 1. the name closest to a marker, within 100 characters. A marker inside
+  # parentheses, as on cover pages ("Delaware (State or other jurisdiction of
+  # incorporation)"), labels the name before the "("; other markers ("organized
+  # under the laws of Bermuda") count names on either side. Distances are gaps
+  # between the texts.
+  # Only text near the markers is searched: one long pattern over the whole text
+  # is slow.
+  pattern <- paste0("(?<![a-z])", names_re, "(?![a-z])")
+  # best name for markers in parentheses (cover-page labels) and for the others
+  best <- c(paren = Inf, prose = Inf)
+  best_code <- c(paren = NA_character_, prose = NA_character_)
+  for (m in marker) {
+    loc <- str_locate(state_text, m)
+    if (is.na(loc[1])) next
+    w0 <- max(1, loc[1] - 150)
+    win <- substr(state_text, w0, loc[2] + 150)
+    hits <- str_locate_all(win, pattern)[[1]]
+    if (!nrow(hits)) next
+    hits <- hits + w0 - 1
+    found <- unlist(str_extract_all(win, pattern))
+    opens <- str_locate_all(win, "\\(")[[1]][, 1] + w0 - 1
+    closes <- str_locate_all(win, "\\)")[[1]][, 1] + w0 - 1
+    open <- utils::tail(opens[opens <= loc[1] & opens >= loc[1] - 100], 1)
+    in_paren <- length(open) == 1 && !any(closes > open & closes < loc[1])
+    if (in_paren) {
+      gap <- ifelse(hits[, 2] < open, open - hits[, 2], Inf)
+      # some cover pages put the name after the label: only if none comes before
+      close <- closes[closes > loc[2]][1]
+      if (min(gap) > 100 && !is.na(close)) {
+        gap <- ifelse(hits[, 1] > close, hits[, 1] - close, Inf)
       }
+    } else {
+      gap <- pmax(loc[1] - hits[, 2], hits[, 1] - loc[2], 0)
     }
-    
-    if (!is.na(closest_state_index)) {
-      state <-
-        unlist(str_extract_all(state_text, state_extract))[closest_state_index]
+    kind <- if (in_paren) "paren" else "prose"
+    if (min(gap) < best[[kind]]) {
+      best[[kind]] <- min(gap)
+      best_code[[kind]] <- code_of(found[which.min(gap)])
     }
-    
-    state <- ifelse(state %in% states$state_name, state, NA)
   }
-  
-  # if state is found, return abbreviation
-  
-  if (length(state) != 0) {
-    state_abb <- states$state_abb[states$state_name == state]
-    
-  } else{
-    state_abb <- NA_character_
+  # cover-page labels first: prose markers such as "incorporated in" often
+  # describe a subsidiary or the company's history
+  if (best[["paren"]] <= 100) return(best_code[["paren"]])
+  if (best[["prose"]] <= 100) return(best_code[["prose"]])
+
+  # 2. the first phrase such as "a delaware corporation" or "a bermuda company"
+  ends <- str_locate_all(state_text, " (corporation|company|limited)(?![a-z])")[[1]][, 1]
+  before <- paste0("(?<![a-z])an? ", names_re, "( exempted| limited liability)?$")
+  for (e in ends) {
+    hit <- stringr::str_match(substr(state_text, max(1, e - 50), e - 1), before)[, 2]
+    if (!is.na(hit)) return(code_of(hit))
   }
-  
-  return(as.character(state_abb))
-  
+  NA_character_
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/getFilingHeader.R
 \name{extractState}
 \alias{extractState}
-\title{Extract State abbreviation from free text}
+\title{Extract the state of incorporation from free text}
 \usage{
 extractState(state_text, marker)
 }
@@ -12,9 +12,13 @@ extractState(state_text, marker)
 \item{marker}{is the state marker to detect}
 }
 \value{
-state abbreviation
+EDGAR state or country code (e.g. "DE", "A6", "E9"), or NA
 }
 \description{
-This function reads and parses state abbreviation from SEC Edgar
-filings
+This function finds the state, province or country of incorporation in the
+text of SEC EDGAR filings and returns its EDGAR code (see
+\link{EdgarStateCodes}). It looks for the name closest to a marker (at most
+100 characters away): US states first, and only if none is found, Canadian
+provinces and other countries. Besides the given markers, phrases such as
+"a Delaware corporation" or "a Cayman Islands company" count as markers.
 }

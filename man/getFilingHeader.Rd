@@ -47,6 +47,13 @@ Standard Industrial Classification (SIC) code, Internal Revenue Code (IRS)
 code, state of incorporation, business address, and mailing address. If a
 filing contains multiple filers then output will contain header information on
 all the filers in multiple rows.
+
+States are EDGAR state and country codes (see \link{EdgarStateCodes}): US
+states as their usual abbreviation (e.g. "DE"), Canadian provinces and other
+countries as EDGAR codes (e.g. "A6" for Ontario, "D0" for Bermuda). Values that
+are not valid codes are set to NA. The columns state.of.incorp.country,
+business.state.country and mail.state.country give the country of each code
+(e.g. "UNITED STATES", "CANADA", "BERMUDA").
 }
 \description{
 \code{getFilingHeader} Extract EDGAR filing header information
