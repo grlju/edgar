@@ -1,3 +1,9 @@
+# edgar (development version)
+
+* `getFilingHeader()` keeps states outside the US. States are validated against the SEC's EDGAR state and country codes (new dataset `EdgarStateCodes`), so Canadian provinces (e.g. "A6" Ontario) and countries (e.g. "D0" Bermuda) are no longer set to NA. US values are unchanged. New columns `state.of.incorp.country`, `business.state.country` and `mail.state.country` give the country of each code.
+* `getFilingHeader()` reads the mail address again (it was always NA).
+* `extractState()` also finds Canadian provinces and countries and returns EDGAR codes. It reads the text more reliably: HTML tags, entities and lines of dashes are removed first; labels in parentheses on the cover page ("(State or other jurisdiction of incorporation)") take precedence over prose such as "incorporated in" (often about a subsidiary or the company's history); and the SEC's own address ("Washington, D.C. 20549") is no longer read as a state. It is also much faster, as it searches only near the markers.
+
 # edgar 2.2.0
 
 ## New features

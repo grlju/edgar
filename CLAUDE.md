@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`edgar` is an R package (v2.1.x, GPL-2) for downloading and parsing U.S. SEC EDGAR filings. This repo is a fork maintained at github.com/grlju/edgar. It has an offline testthat suite but no vignettes or CI.
+`edgar` is an R package (v2.2.x, GPL-2) for downloading and parsing U.S. SEC EDGAR filings. This repo is a fork maintained at github.com/grlju/edgar. It has an offline testthat suite but no vignettes or CI.
 
 ## Commands
 
@@ -45,6 +45,7 @@ Cross-cutting patterns:
 - **Encoding:** filings are read with `readLines` and converted to UTF-8 with `iconv` (`sub = "byte"` as a fallback); see `getFilingHeader.R`. Recent commits are about making this robust against non-UTF-8 input.
 - **Header parsing:** `getFilingHeader.R` and `getFilingHeaderForm13.R` export several helper functions (`FilingHeaderSubFunc`, `GetConfirmedPeriodOfReport`, `extractState`, `GetFilingEventDate`, `GetFilingCusip`) as well as the main functions.
 - **`data/LMMasterDictionary.rda`** is the Loughran–McDonald sentiment dictionary that `getSentiment` uses.
+- **States** are EDGAR state and country codes (`data/EdgarStateCodes.rda`, built by `data-raw/EdgarStateCodes.R` from the SEC's list). `R/states.R` validates codes and maps names to codes; `getFilingHeader` keeps any valid code (not only US states) and adds a `.country` column for each state column.
 
 ## Known issues
 
